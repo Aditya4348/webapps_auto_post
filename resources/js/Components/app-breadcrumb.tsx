@@ -6,7 +6,7 @@ import {
     BreadcrumbPage,
     BreadcrumbSeparator,
 } from "@/Components/ui/breadcrumb";
-import { breadcrumbItem as BreadcrumbItemType } from "@/types";
+import { Breadcrumb as BreadcrumbItemType } from "@/types";
 import { Link } from "@inertiajs/react";
 import React, { Fragment } from "react";
 

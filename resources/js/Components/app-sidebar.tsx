@@ -25,11 +25,11 @@ const data = {
             items: [
                 {
                     title: "Dashboard",
-                    url: "#",
+                    url: "/dashboard",
                 },
                 {
                     title: "Upload Konten",
-                    url: "#",
+                    url: "/upload",
                 },
             ],
         },

@@ -14,7 +14,7 @@ import {
   SidebarTrigger,
 } from "@/Components/ui/sidebar"
 import DashboardLayout from "@/Layouts/DashboardLayout"
-import { breadcrumbItem as BreadcrumbItemType } from "@/types"
+import { Breadcrumb as BreadcrumbItemType } from "@/types"
 
 export default function Page() {
   

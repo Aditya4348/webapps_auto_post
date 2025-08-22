@@ -15,7 +15,7 @@ import {
     SidebarProvider,
     SidebarTrigger,
 } from "@/Components/ui/sidebar";
-import { breadcrumbItem as BreadcrumbItemType } from "@/types";
+import { Breadcrumb as BreadcrumbItemType } from "@/types";
 import { cn } from "@/lib/utils";
 import { Head } from "@inertiajs/react";
 
