@@ -17,8 +17,9 @@ return new class extends Migration
             $table->foreignId('user_id')
                 ->constrained('users')
                 ->onDelete('cascade');
-            $table->text('content');
-            $table->text('media_url')->nullable();
+            $table->string('title');
+            $table->text('descriptions');
+            $table->json('media_url')->nullable();
             $table->enum( 'status', ['draft', 'scheduled', 'posted', 'failed']);
             $table->dateTime( 'scheduled_at')->nullable();
             $table->timestamps();

@@ -15,23 +15,18 @@ return new class extends Migration
             $table->id();
 
             // relasi ke users
-            $table->foreignId('user_id')
-                  ->constrained('users')
-                  ->onDelete('cascade'); // hapus akun sosial jika user terhapus
-
-            // nama provider (facebook, twitter, google, dll)
-            $table->enum('provider', ['facebook', 'twitter', 'threads', 'instagram',])
-                  ->index();
-
-            // ID unik dari user di provider (misal Facebook User ID)
-            $table->string('provider_user_id')->index();
-
-            // token
+             $table->foreignId('user_id')->constrained()->onDelete('cascade');
+            $table->string('platform'); // facebook, twitter, instagram, linkedin
+            $table->string('platform_user_id');
+            $table->string('platform_username')->nullable();
             $table->text('access_token');
             $table->text('refresh_token')->nullable();
-            $table->timestamp('token_expires_at')->nullable();
-
+            $table->timestamp('expires_at')->nullable();
+            $table->json('platform_data')->nullable(); // extra data from platform
+            $table->boolean('is_active')->default(true);
             $table->timestamps();
+
+            $table->unique(['user_id', 'platform', 'platform_user_id']);
         });
     }
 

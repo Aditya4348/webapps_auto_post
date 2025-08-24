@@ -15,6 +15,7 @@ import {
 } from "@/Components/ui/sidebar"
 import DashboardLayout from "@/Layouts/DashboardLayout"
 import { Breadcrumb as BreadcrumbItemType } from "@/types"
+import { Link } from "@inertiajs/react"
 
 export default function Page() {
   
@@ -32,6 +33,9 @@ export default function Page() {
   return (
     <DashboardLayout breadcrumbs={breadcrumbs} tittle="Dashboard">
       <h1>dashboard</h1>
+      <a href="/auth/facebook/redirect">
+        facebook
+      </a>
     </DashboardLayout>
   );
 };
