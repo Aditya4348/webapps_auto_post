@@ -17,9 +17,31 @@ export interface Page {
     breadcrumbs: Breadcrumb[];
 }
 
+export interface PlatformType {
+    id: number;
+    platform_id: number;
+    page_username: string;
+    page_name: string;
+    page_url: string;
+    is_active: boolean;
+}
+
+export interface Platform {
+    id: number;
+    platform_name: string;
+    platform_user_id: string;
+    platform_username: string;
+    access_token: string;
+    refresh_token: string;
+    expires_at: string;
+    platform_data: string;
+    is_active: boolean;
+}
+
 export interface sharedData {
     user: User;
     roles: string[];
+    PlatformType: PlatformType[];
     auth: Auth;
     ziggy: Config & { location: string };
     sidebarOpen: boolean;

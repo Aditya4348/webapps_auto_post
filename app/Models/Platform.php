@@ -13,7 +13,7 @@ class Platform extends Model
 
     protected $fillable = [
         'user_id',
-        'platform',
+        'platform_name',
         'platform_user_id',
         'platform_username',
         'access_token',
@@ -28,5 +28,10 @@ class Platform extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function platform_page()
+    {
+        return $this->hasMany(Platform_Page::class);
     }
 }

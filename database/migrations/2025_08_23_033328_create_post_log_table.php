@@ -14,10 +14,10 @@ return new class extends Migration
         Schema::create('post_log', function (Blueprint $table) {
             $table->id();
             $table->foreignId('post_id')->constrained('post')->cascadeOnDelete();
-            $table->foreignId('platform_id')->constrained('platform')->cascadeOnDelete();
-            $table->enum('status', ['success', 'failed']);
+            $table->foreignId('platform_page_id')->constrained('platform_page')->cascadeOnDelete();
+            $table->enum('status', ['success', 'failed', 'pending']);
             $table->json('response');
-            $table->datetime('posted_at');
+            $table->datetime('posted_at')->nullable();
             $table->timestamps();
         });
     }

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Platform;
+use App\Models\Platform_Page;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -17,7 +19,13 @@ class viewController extends Controller
 
     public function uploadKonten()
     {
-        return Inertia::Render('Actions/Upload');
+        $platformPage = Platform_Page::all();
+        $platform = Platform::all();
+
+        return Inertia::Render('Actions/Upload', [
+            'dataPlatform' => $platformPage,
+            'platform' => $platform,
+        ]);
     }
 
     /**

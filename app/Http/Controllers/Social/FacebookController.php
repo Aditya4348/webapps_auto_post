@@ -1,8 +1,10 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Social;
 
+use App\Http\Controllers\Controller;
 use App\Models\Platform;
+use App\Models\Platform_Page;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
@@ -44,10 +46,10 @@ class FacebookController extends Controller
             );
 
             // Simpan / update platform data ke databse tabel platform
-            Platform::updateOrCreate(
+            $platform = Platform::updateOrCreate(
                 [
                     'user_id'           => $user->id,
-                    'platform'          => 'facebook',
+                    'platform_name'          => 'facebook',
                     'platform_user_id'  => $facebookId,
                 ],
                 [
@@ -71,14 +73,15 @@ class FacebookController extends Controller
 
             if (isset($pages['data'])) {
                 foreach ($pages['data'] as $page) {
-                    Platform::updateOrCreate(
+                    Platform_Page::updateOrCreate(
                         [
                             'user_id'          => $user->id,
                             'platform'         => 'facebook_page',
-                            'platform_user_id' => $page['id'],
+                            'platform_id'       => $platform->id,
+                            'page_user_id' => $page['id'],
                         ],
                         [
-                            'platform_username' => $page['name'],
+                            'page_username' => $page['name'],
                             'access_token'      => $page['access_token'], // ini yang dipakai posting
                             'platform_data'     => json_encode($page),
                             'is_active'         => true,
@@ -86,14 +89,14 @@ class FacebookController extends Controller
                     );
                 }
             }
-
             // Login user ke Laravel
             Auth::login($user);
 
             return redirect('/dashboard')
                 ->with('success', 'Login dengan Facebook berhasil!');
         } catch (\Exception $e) {
-            dd($e->getMessage(), $e->getTraceAsString());
+            return redirect('/login')
+                ->withErrors(['msg' => 'Login dengan Facebook gagal. Silakan coba lagi.']);
         }
     }
 }

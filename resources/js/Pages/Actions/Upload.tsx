@@ -1,11 +1,15 @@
 import { useState } from "react";
-import InputLabel from "@/Components/InputLabel";
+import { useForm, usePage } from "@inertiajs/react";
 import DashboardLayout from "@/Layouts/DashboardLayout";
-import { Breadcrumb as BreadcrumbItemType } from "@/types";
+import {
+    Breadcrumb as BreadcrumbItemType,
+    Platform,
+    PlatformType,
+    User,
+} from "@/types";
 import { Button } from "@/Components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/Components/ui/card";
 import { Input } from "@/Components/ui/input";
-import { Label } from "@/Components/ui/label";
 import { Textarea } from "@/Components/ui/textarea";
 import { Calendar } from "@/Components/ui/calendar";
 import {
@@ -27,59 +31,82 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { id } from "date-fns/locale";
+import {
+    DropdownMenu,
+    DropdownMenuCheckboxItem,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/Components/ui/dropdown-menu";
 
-const socialPlatforms = [
-    {
-        id: "instagram",
-        name: "Instagram",
-        icon: <Instagram />,
-        color: "bg-gradient-to-r from-purple-500 to-pink-500",
-    },
-    {
-        id: "facebook",
-        name: "Facebook",
-        icon: <Facebook />,
-        color: "bg-blue-600",
-    },
-    { id: "twitter", name: "Twitter", icon: <Twitter />, color: "bg-sky-500" },
-    {
-        id: "linkedin",
-        name: "LinkedIn",
-        icon: <Linkedin />,
-        color: "bg-blue-700",
-    },
-    { id: "tiktok", name: "TikTok", icon: "🎵", color: "bg-black" },
-    { id: "youtube", name: "YouTube", icon: <Youtube />, color: "bg-red-600" },
-];
+type PagePropsItem = {
+    auth: {
+        user: User;
+        roles: string[];
+    };
+    dataPlatform: PlatformType[];
+    platform: Platform[];
+};
 
 const AppUpload = () => {
-    const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([]);
+    const { dataPlatform, platform = [] } = usePage<PagePropsItem>().props;
+    // // console.log(dataPlatform);
+    // console.log(platform);
+    // console.log(dataPlatform);
+
+    const [selectedPlatforms, setSelectedPlatforms] = useState<{
+        [key: string]: number[];
+    }>({});
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [scheduleDate, setScheduleDate] = useState<Date>();
     const [scheduleTime, setScheduleTime] = useState("");
-    const [formData, setFormData] = useState({
+
+    const { data, setData, post, reset } = useForm({
         title: "",
         description: "",
         hashtags: "",
+        file: null as File | null,
+        schedule_date: "",
+        schedule_time: "",
+        action: "",
+        platforms: {} as { [key: string]: number[] },
     });
 
-    const handlePlatformToggle = (platformId: string) => {
-        setSelectedPlatforms((prev) =>
-            prev.includes(platformId)
-                ? prev.filter((id) => id !== platformId)
-                : [...prev, platformId]
-        );
-    };
-
     const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        if (file) {
-            setSelectedFile(file);
-        }
+        const file = event.target.files?.[0] || null;
+        setSelectedFile(file);
+        setData("file", file);
     };
 
-    const handleInputChange = (field: string, value: string) => {
-        setFormData((prev) => ({ ...prev, [field]: value }));
+    const handlePlatformSelect = (platformId: string, pageId: number) => {
+        setSelectedPlatforms((prev) => {
+            const prevSelected = prev[platformId] || [];
+            const updated = prevSelected.includes(pageId)
+                ? prevSelected.filter((id) => id !== pageId)
+                : [...prevSelected, pageId];
+            const newState = { ...prev, [platformId]: updated };
+            setData("platforms", newState);
+            return newState;
+        });
+    };
+
+    const handleSubmit = (action: "draft" | "schedule") => {
+        setData("action", action);
+        if (scheduleDate) setData("schedule_date", scheduleDate.toISOString());
+        if (scheduleTime) setData("schedule_time", scheduleTime);
+
+        post("/upload", {
+            preserveScroll: true,
+            onSuccess: () => {
+                reset();
+                setSelectedFile(null);
+                setSelectedPlatforms({});
+                setScheduleDate(undefined);
+                setScheduleTime("");
+            },
+        });
     };
 
     const getFileIcon = (file: File) => {
@@ -90,87 +117,94 @@ const AppUpload = () => {
         return <FileText className="w-6 h-6" />;
     };
 
-    const handleSubmit = (action: "draft" | "schedule") => {
-        console.log("[v0] Form submission:", {
-            action,
-            platforms: selectedPlatforms,
-            file: selectedFile?.name,
-            formData,
-            scheduleDate,
-            scheduleTime,
-        });
-        // Handle form submission logic here
-    };
-
     const breadcrumbs: BreadcrumbItemType[] = [
-        {
-            title: "Home",
-            href: "/dashboard",
-        },
-        {
-            title: "Upload Konten",
-            href: "/upload",
-        },
+        { title: "Home", href: "/dashboard" },
+        { title: "Upload Konten", href: "/upload" },
     ];
 
     return (
         <DashboardLayout tittle="Upload Konten" breadcrumbs={breadcrumbs}>
             <Card className="w-full">
                 <CardHeader>
-                    <CardTitle className="text-2xl text-card-foreground">
-                        Buat Konten Baru
-                    </CardTitle>
+                    <CardTitle className="text-2xl">Buat Konten Baru</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-6">
                     {/* Platform Selection */}
                     <div className="space-y-3">
-                        <InputLabel className="text-base font-semibold">
-                            Pilih Platform Sosial Media
-                        </InputLabel>
-                        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                            {socialPlatforms.map((platform) => (
-                                <Button
-                                    key={platform.id}
-                                    variant={
-                                        selectedPlatforms.includes(platform.id)
-                                            ? "default"
-                                            : "outline"
-                                    }
-                                    className={`h-16 flex flex-col items-center justify-center gap-2 ${
-                                        selectedPlatforms.includes(platform.id)
-                                            ? "bg-primary text-primary-foreground"
-                                            : "hover:bg-muted"
-                                    }`}
-                                    onClick={() =>
-                                        handlePlatformToggle(platform.id)
-                                    }
-                                >
-                                    <span className="text-xl">
-                                        {platform.icon}
-                                    </span>
-                                    <span className="text-sm font-medium">
-                                        {platform.name}
-                                    </span>
-                                </Button>
-                            ))}
+                        <label>Pilih Platform Sosial Media</label>
+                        <div className="flex flex-wrap gap-2">
+                            {platform.map((platform) => {
+                                return (
+                                    <DropdownMenu key={platform.id}>
+                                        <DropdownMenuTrigger asChild>
+                                            <Button
+                                                variant={
+                                                    selectedPlatforms[
+                                                        platform.id
+                                                    ]?.length
+                                                        ? "default"
+                                                        : "outline"
+                                                }
+                                                className="flex items-center gap-2"
+                                            >
+                                                {platform.platform_name}
+                                            </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent className="w-56">
+                                            <DropdownMenuLabel>
+                                                Pilih akun{" "}
+                                                {platform["platform_name"].toLowerCase()}
+                                            </DropdownMenuLabel>
+                                            <DropdownMenuSeparator />
+                                            {dataPlatform.filter(
+                                                (dp) =>
+                                                    dp.platform_id ===
+                                                    platform["id"].valueOf()
+                                            ).length > 0 ? (
+                                                dataPlatform
+                                                    .filter(
+                                                        (dp) =>
+                                                            dp.platform_id ===
+                                                            platform["id"].valueOf()
+                                                    ) // filter akun berdasarkan platform
+                                                    .map((dp) => (
+                                                        <DropdownMenuCheckboxItem
+                                                            key={dp.id}
+                                                            checked={selectedPlatforms[
+                                                                platform.id
+                                                            ]?.includes(dp.id)}
+                                                            onCheckedChange={() =>
+                                                                handlePlatformSelect(
+                                                                    platform.id.toString(),
+                                                                    dp.id
+                                                                )
+                                                            }
+                                                        >
+                                                            {dp.page_username}
+                                                        </DropdownMenuCheckboxItem>
+                                                    ))
+                                            ) : (
+                                                <DropdownMenuItem disabled>
+                                                    Tidak ada akun
+                                                </DropdownMenuItem>
+                                            )}
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                );
+                            })}
                         </div>
                     </div>
 
                     {/* File Upload */}
                     <div className="space-y-3">
-                        <InputLabel className="text-base font-semibold">
-                            Upload File
-                        </InputLabel>
-
-                        <div className="border-2 border-dashed border-border rounded-lg p-8 text-center hover:border-primary/50 transition-colors">
+                        <label>Upload File</label>
+                        <div className="border-2 border-dashed rounded-lg p-8 text-center hover:border-primary/50">
                             {selectedFile ? (
                                 <div className="flex items-center justify-center gap-3">
                                     {getFileIcon(selectedFile)}
-                                    <div className="text-left">
-                                        <p className="font-medium text-foreground">
-                                            {selectedFile.name}
-                                        </p>
-                                        <p className="text-sm text-muted-foreground">
+                                    <div>
+                                        <p>{selectedFile.name}</p>
+                                        <p>
                                             {(
                                                 selectedFile.size /
                                                 1024 /
@@ -182,32 +216,22 @@ const AppUpload = () => {
                                     <Button
                                         variant="outline"
                                         size="sm"
-                                        onClick={() => setSelectedFile(null)}
+                                        onClick={() =>
+                                            handleFileChange({
+                                                target: { files: [] },
+                                            } as any)
+                                        }
                                     >
                                         Hapus
                                     </Button>
                                 </div>
                             ) : (
-                                <div className="space-y-4">
+                                <div>
                                     <Upload className="w-12 h-12 mx-auto text-muted-foreground" />
-                                    <div>
-                                        <p className="text-lg font-medium text-foreground mb-2">
-                                            Drag & drop file atau klik tombol di
-                                            bawah
-                                        </p>
-                                        <p className="text-sm text-muted-foreground">
-                                            Mendukung gambar, video, dan dokumen
-                                            (Max 50MB)
-                                        </p>
-                                    </div>
-
-                                    {/* Hidden input untuk file */}
                                     <input
                                         type="file"
                                         accept="image/*,video/*,.pdf,.doc,.docx"
                                         onChange={handleFileChange}
-                                        id="file-upload"
-                                        className="border-none bg-transparent p-0 outline-none ring-0 focus:ring-0"
                                     />
                                 </div>
                             )}
@@ -215,164 +239,66 @@ const AppUpload = () => {
                     </div>
 
                     {/* Content Fields */}
-                    <div className="grid gap-4">
-                        <div className="space-y-2">
-                            <Label
-                                htmlFor="title"
-                                className="text-base font-semibold"
-                            >
-                                Judul
-                            </Label>
-                            <Input
-                                id="title"
-                                placeholder="Masukkan judul konten..."
-                                value={formData.title}
-                                onChange={(e) =>
-                                    handleInputChange("title", e.target.value)
-                                }
-                                className="bg-input"
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label
-                                htmlFor="description"
-                                className="text-base font-semibold"
-                            >
-                                Deskripsi
-                            </Label>
-                            <Textarea
-                                id="description"
-                                placeholder="Tulis deskripsi konten Anda..."
-                                rows={4}
-                                value={formData.description}
-                                onChange={(e) =>
-                                    handleInputChange(
-                                        "description",
-                                        e.target.value
-                                    )
-                                }
-                                className="bg-input resize-none"
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label
-                                htmlFor="hashtags"
-                                className="text-base font-semibold"
-                            >
-                                Hashtags
-                            </Label>
-                            <Input
-                                id="hashtags"
-                                placeholder="#contoh #hashtag #sosmed"
-                                value={formData.hashtags}
-                                onChange={(e) =>
-                                    handleInputChange(
-                                        "hashtags",
-                                        e.target.value
-                                    )
-                                }
-                                className="bg-input"
-                            />
-                            <p className="text-xs text-muted-foreground">
-                                Pisahkan hashtag dengan spasi
-                            </p>
-                        </div>
-                    </div>
+                    <Input
+                        placeholder="Judul"
+                        value={data.title}
+                        onChange={(e) => setData("title", e.target.value)}
+                    />
+                    <Textarea
+                        placeholder="Deskripsi"
+                        value={data.description}
+                        onChange={(e) => setData("description", e.target.value)}
+                    />
+                    <Input
+                        placeholder="#hashtags"
+                        value={data.hashtags}
+                        onChange={(e) => setData("hashtags", e.target.value)}
+                    />
 
                     {/* Schedule Section */}
-                    <div className="space-y-3">
-                        <Label className="text-base font-semibold">
-                            Jadwal Posting
-                        </Label>
-                        <div className="flex flex-col sm:flex-row gap-3">
-                            <Popover>
-                                <PopoverTrigger asChild>
-                                    <Button
-                                        variant="outline"
-                                        className="justify-start text-left font-normal bg-input"
-                                    >
-                                        <CalendarIcon className="mr-2 h-4 w-4" />
-                                        {scheduleDate
-                                            ? format(scheduleDate, "PPP", {
-                                                  locale: id,
-                                              })
-                                            : "Pilih tanggal"}
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent
-                                    className="w-auto p-0"
-                                    align="start"
-                                >
-                                    <Calendar
-                                        mode="single"
-                                        selected={scheduleDate}
-                                        onSelect={setScheduleDate}
-                                        disabled={(date) => date < new Date()}
-                                        initialFocus
-                                    />
-                                </PopoverContent>
-                            </Popover>
-
-                            <Input
-                                type="time"
-                                value={scheduleTime}
-                                onChange={(e) =>
-                                    setScheduleTime(e.target.value)
-                                }
-                                className="bg-input sm:w-40"
-                            />
-                        </div>
+                    <div className="flex gap-3">
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <Button variant="outline">
+                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                    {scheduleDate
+                                        ? format(scheduleDate, "PPP", {
+                                              locale: id,
+                                          })
+                                        : "Pilih tanggal"}
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent>
+                                <Calendar
+                                    mode="single"
+                                    selected={scheduleDate}
+                                    onSelect={setScheduleDate}
+                                    disabled={(date) => date < new Date()}
+                                />
+                            </PopoverContent>
+                        </Popover>
+                        <Input
+                            type="time"
+                            value={scheduleTime}
+                            onChange={(e) => setScheduleTime(e.target.value)}
+                        />
                     </div>
 
                     {/* Action Buttons */}
-                    <div className="flex flex-col sm:flex-row gap-3 pt-4">
-                        <Button
-                            variant="outline"
-                            className="flex-1 bg-transparent"
-                            onClick={() => handleSubmit("draft")}
-                        >
-                            Simpan sebagai Draft
+                    <div className="flex gap-3 pt-4">
+                        <Button onClick={() => handleSubmit("draft")}>
+                            Simpan Draft
                         </Button>
                         <Button
-                            type="submit"
-                            className="flex-1 bg-primary hover:bg-primary/90 cursor-pointer"
                             onClick={() => handleSubmit("schedule")}
                             disabled={
-                                selectedPlatforms.length === 0 || !selectedFile
+                                !selectedFile ||
+                                Object.keys(selectedPlatforms).length === 0
                             }
                         >
-                            {scheduleDate
-                                ? "Jadwalkan Posting"
-                                : "Posting Sekarang"}
+                            {scheduleDate ? "Jadwalkan" : "Posting Sekarang"}
                         </Button>
                     </div>
-
-                    {/* Selected Platforms Preview */}
-                    {selectedPlatforms.length > 0 && (
-                        <div className="bg-muted rounded-lg p-4">
-                            <p className="text-sm font-medium text-muted-foreground mb-2">
-                                Akan diposting ke:
-                            </p>
-                            <div className="flex flex-wrap gap-2">
-                                {selectedPlatforms.map((platformId) => {
-                                    const platform = socialPlatforms.find(
-                                        (p) => p.id === platformId
-                                    );
-                                    return (
-                                        <span
-                                            key={platformId}
-                                            className="inline-flex items-center gap-1 px-3 py-1 bg-primary text-primary-foreground rounded-full text-sm"
-                                        >
-                                            <span>{platform?.icon}</span>
-                                            {platform?.name}
-                                        </span>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    )}
                 </CardContent>
             </Card>
         </DashboardLayout>

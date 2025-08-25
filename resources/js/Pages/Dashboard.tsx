@@ -22,7 +22,7 @@ import { useEffect } from "react"
 export default function Page() {
   const { props } = usePage()
   const { data, flash } = props
-  
+    
    const breadcrumbs:  BreadcrumbItemType[] = [
         {
             title: "Home",

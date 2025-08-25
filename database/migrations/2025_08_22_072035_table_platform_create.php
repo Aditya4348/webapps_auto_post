@@ -15,8 +15,8 @@ return new class extends Migration
             $table->id();
 
             // relasi ke users
-             $table->foreignId('user_id')->constrained()->onDelete('cascade');
-            $table->string('platform'); // facebook, twitter, instagram, linkedin
+            $table->foreignId('user_id')->constrained()->onDelete('cascade');
+            $table->string('platform_name'); // facebook, twitter, instagram, linkedin
             $table->string('platform_user_id');
             $table->string('platform_username')->nullable();
             $table->text('access_token');
@@ -26,7 +26,26 @@ return new class extends Migration
             $table->boolean('is_active')->default(true);
             $table->timestamps();
 
-            $table->unique(['user_id', 'platform', 'platform_user_id']);
+            $table->unique(['user_id', 'platform_name', 'platform_user_id']);
+        });
+
+        Schema::create('platform_page', function (Blueprint $table) {
+            $table->id();
+
+            // relasi ke users
+            $table->foreignId('user_id')->constrained()->onDelete('cascade');
+
+            $table->string('platform'); // facebook, twitter, instagram, linkedin
+            $table->foreignId('platform_id')->constrained('platform')->onDelete('cascade');
+            $table->string('page_user_id');
+            $table->string('page_username')->nullable();
+            $table->text('access_token');
+            $table->text('refresh_token')->nullable();
+            $table->json('platform_data')->nullable(); // extra data from platform
+            $table->boolean('is_active')->default(true);
+            $table->timestamps();
+
+            $table->unique(['user_id', 'platform', 'platform_id', 'page_user_id']);
         });
     }
 
@@ -36,5 +55,6 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('platform');
+        Schema::dropIfExists('platform_page');
     }
 };
