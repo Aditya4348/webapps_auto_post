@@ -2,8 +2,9 @@
 
 namespace App\Jobs;
 
-use App\Models\Post;
+
 use FacebookService;
+use App\Models\Post_Log;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
@@ -12,25 +13,25 @@ class PostContentJob implements ShouldQueue
     use Queueable;
 
 
-    public $post;
+    public $post_log;
     /**
      * Create a new job instance.
      */
-    public function __construct()
-    {
-        $this->post = new Post();
-    }
+    public function __construct(Post_Log $post_log)
+{
+    $this->post_log = $post_log;
+}
 
     /**
      * Execute the job.
      */
     public function handle(): void
     {
-        foreach ($this->post->platforms as $platform) {
+        foreach ($this->post_log->platforms as $platform) {
             try {
                 switch ($platform->platform) {
                     case 'facebook':
-                        $result = FacebookService::post($this->post);
+                        $result = FacebookService::post($this->post_log, $this->post_log->content);
                         break;
                     // case 'instagram':
                     //     $result = InstagramService::post($this->post);
@@ -38,13 +39,13 @@ class PostContentJob implements ShouldQueue
                     // case 'twitter':
                     //     $result = TwitterService::post($this->post);
                     //     break;
+
                     default:
                         $result = ['success' => false, 'message' => 'Platform not supported'];
                 }
             } catch (\Exception $e) {
-                $result = ['success' => false, 'message' => $e->getMessage()];
+                dd($e->getMessage() .''. $e->getTraceAsString());
             }
-
             // Update Post_Log untuk platform ini
             $platform->update([
                 'status'            => $result['success'] ? 'success' : 'failed',
@@ -54,9 +55,9 @@ class PostContentJob implements ShouldQueue
         }
 
         // Update status post jika semua platform sudah diproses
-        $allSuccess = $this->post->platforms->every(fn($p) => $p->status === 'success');
+        $allSuccess = $this->post_log->platforms->every(fn($p) => $p->status === 'success');
 
-        $this->post->update([
+        $this->post_log->update([
             'status' => $allSuccess ? 'posted' : 'failed',
         ]);
     }

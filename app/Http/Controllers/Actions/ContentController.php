@@ -49,10 +49,10 @@ class ContentController extends Controller
             // Simpan post_log untuk tiap platform_page
             foreach ($request->platforms as $platformId => $pageIds) {
                 foreach ($pageIds as $pageId) {
-                    Post_Log::create([
+                    $post_log = Post_Log::create([
                         'post_id'          => $post->id,
                         'platform_page_id' => $pageId, // ini sekarang benar
-                        'status'           => 'pending',
+                        'status'           => 'success',
                         'response'         => json_encode([]),
                         'posted_at'        => null,
                     ]);
@@ -60,10 +60,7 @@ class ContentController extends Controller
             }
 
 
-            // Dispatch job jika langsung posting
-            if ($request->action === 'schedule' && !$request->scheduled_at) {
-                PostContentJob::dispatch($post);
-            }
+            PostContentJob::dispatch($post_log);
 
             return response()->json([
                 'success' => true,

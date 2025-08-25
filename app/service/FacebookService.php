@@ -1,17 +1,17 @@
 <?php
 
-use App\Models\Post;
+use App\Models\Post_Log;
 use Illuminate\Support\Facades\Http;
 
 class FacebookService
 {
-    public static function post(Post $post)
+    public static function post(Post_Log $post_log)
     {
-        $pageId = $post->platformPage->page_user_id; // ambil dari DB
-        $accessToken = $post->platformPage->access_token; // ambil dari DB
+        $pageId = $post_log->post_id; // ambil dari DB
+        $accessToken = $post_log->platform_page_id->access_token; // ambil dari DB
 
         $response = Http::post("https://graph.facebook.com/v16.0/{$pageId}/feed", [
-            'message'      => $post->description . ' ' . $post->hashtags,
+            'message'      => $post_log->post->description . ' ' . $post_log->post->hashtags,
             'access_token' => $accessToken,
         ]);
 
