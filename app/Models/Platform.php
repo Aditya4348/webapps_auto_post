@@ -9,6 +9,8 @@ class Platform extends Model
 {
          use HasFactory;
 
+    protected $table = "platform";
+
     protected $fillable = [
         'user_id',
         'platform',
@@ -17,7 +19,6 @@ class Platform extends Model
         'access_token',
         'refresh_token',
         'platform_data',
-        'expires_at',
         'is_active',
     ];
 

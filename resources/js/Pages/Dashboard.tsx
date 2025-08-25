@@ -13,11 +13,15 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/Components/ui/sidebar"
+import toast, { Toaster } from "react-hot-toast"
 import DashboardLayout from "@/Layouts/DashboardLayout"
 import { Breadcrumb as BreadcrumbItemType } from "@/types"
-import { Link } from "@inertiajs/react"
+import { Link, usePage } from "@inertiajs/react"
+import { useEffect } from "react"
 
 export default function Page() {
+  const { props } = usePage()
+  const { data, flash } = props
   
    const breadcrumbs:  BreadcrumbItemType[] = [
         {
@@ -30,9 +34,19 @@ export default function Page() {
         },
     ];
 
+      useEffect(() => {
+    if (flash?.success) {
+      toast.success(flash.success);
+    }
+    if (flash?.error) {
+      toast.error(flash.error);
+    }
+  }, [flash]);
+
   return (
     <DashboardLayout breadcrumbs={breadcrumbs} tittle="Dashboard">
       <h1>dashboard</h1>
+       <Toaster position="top-right" />
       <a href="/auth/facebook/redirect">
         facebook
       </a>

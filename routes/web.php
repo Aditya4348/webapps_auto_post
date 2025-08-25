@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\FacebookController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\viewController;
 use App\Models\Platform;
@@ -31,51 +32,8 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
-    Route::get('/auth/facebook/redirect', function () {
-        return Socialite::driver('facebook')->redirect();
-    })->name('facebookAuth');
-
-    Route::get('/auth/facebook/callback', function () {
-        $fbUser = Socialite::driver('facebook')->user();
-
-        // Cari apakah akun sosial ini sudah pernah terhubung
-        $socialAccount = Platform::where('platform', 'facebook')
-            ->where('provider_user_id', $fbUser->getId())
-            ->first();
-
-        if ($socialAccount) {
-            // Kalau sudah ada, login user terkait
-            $user = $socialAccount->user;
-        } else {
-            // Kalau belum, cek apakah ada user dengan email sama
-            $user = User::where('email', $fbUser->getEmail())->first();
-
-            if (! $user) {
-                // Kalau belum ada, buat user baru
-                $user = User::create([
-                    'name' => $fbUser->getName(),
-                    'email' => $fbUser->getEmail(),
-                    'password' => bcrypt(str()->random(16)), // password random
-                ]);
-            }
-
-            $user->platform()->create([
-                'provider'          => 'facebook',
-                'provider_user_id'  => $fbUser->getId(),
-                'access_token'      => $fbUser->token,
-                'refresh_token'     => $fbUser->refreshToken ?? null,
-                'token_expires_at'  => $fbUser->expiresIn
-                    ? now()->addSeconds($fbUser->expiresIn)
-                    : null,
-            ]);
-        }
-
-        // Login user ke aplikasi
-        Auth::login($user);
-
-        // Redirect ke dashboard
-        return redirect('/dashboard');
-    });
+    Route::get('auth/facebook/redirect', [FacebookController::class, 'redirect']);
+Route::get('auth/facebook/callback', [FacebookController::class, 'callback']);
 });
 
 require __DIR__ . '/auth.php';
