@@ -3,33 +3,25 @@
 namespace App\Http\Controllers\Actions;
 
 use App\Http\Controllers\Controller;
-use App\Jobs\PostContentJob;
 use App\Models\Post;
 use App\Models\Post_Log;
-use Illuminate\Container\Attributes\DB;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 
 class ContentController extends Controller
 {
-
-
-
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
         $request->validate([
             'title'        => 'nullable|string|max:255',
-            'description'  => 'required|string',
-            'hashtags'     => 'nullable|string',
+            'descriptions'  => 'required|string',
+            'hastags'       => 'nullable|string|max:500',
             'file'         => 'nullable|file|max:51200', // max 50MB
             'platforms'    => 'required|array', // array of platform_page IDs
             'scheduled_at' => 'nullable|date',
         ]);
 
-
-
+        // dd($request->all());
         try {
             // Simpan file
             $filePath = $request->hasFile('file')
@@ -40,62 +32,56 @@ class ContentController extends Controller
             $post = Post::create([
                 'user_id'      => auth()->id(),
                 'title'        => $request->title,
-                'descriptions' => $request->description,
+                'descriptions'  => $request->descriptions ?? '',   // <- isi selalu
+                'hastags'     => $request->hastags ?? '',
                 'media_url'    => $filePath ? json_encode([$filePath]) : null,
-                'status'       => $request->action === 'draft' ? 'draft' : 'scheduled',
+                'status'       => 'posted',
                 'scheduled_at' => $request->scheduled_at,
             ]);
 
-            // Simpan post_log untuk tiap platform_page
-            foreach ($request->platforms as $platformId => $pageIds) {
-                foreach ($pageIds as $pageId) {
-                    $post_log = Post_Log::create([
-                        'post_id'          => $post->id,
-                        'platform_page_id' => $pageId, // ini sekarang benar
-                        'status'           => 'success',
-                        'response'         => json_encode([]),
-                        'posted_at'        => null,
+            // dd($post);
+
+            // langsung kirim ke Facebook untuk tiap halaman
+            foreach ($request->platforms as $page) {
+                $pageId = $page['page_id'];
+                $accessToken = $page['access_token'];
+                $media = $post->media_url ? json_decode($post->media_url, true) : [];
+
+
+                // dd($pageId, $accessToken, $media);
+
+                if (!empty($media) && count($media) > 0) {
+
+                    $imgUrl = asset('storage/' . basename($media[0])); 
+                    // jika ada gambar → upload ke /photos
+                    $response = Http::post("https://graph.facebook.com/v16.0/{$pageId}/photos", [ 
+                        'url'          => $imgUrl, // ambil file pertama
+                        'caption'      => $post->descriptions . ' ' . $post->hastags,  // HARUS UJI COBA DENGAN NGROK AGAR SERVER ONLINE    
+                        'access_token' => $accessToken,
+                    ]);
+
+                    dd($response->json());
+                } else {
+                    // jika tidak Ada Upload Ke feed
+                    $response = Http::post("https://graph.facebook.com/v16.0/{$pageId}/feed", [
+                        'message'      => $post->descriptions . ' ' . $post->hastags,
+                        'access_token' => $accessToken,
                     ]);
                 }
+
+                // // simpan log
+                // Post_Log::create([
+                //     'post_id'          => $post->id,
+                //     'platform_page_id' => $pageId,
+                //     'status'           => $response->successful() ? 'success' : 'failed',
+                //     'response'         => json_encode($response->json()),
+                //     'posted_at'        => $response->successful() ? now() : null,
+                // ]);
             }
 
-
-            PostContentJob::dispatch($post_log);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'konten berhasil disimpan',
-                'post_id' => $post->id
-            ]);
+            return back()->with('success','Konten Berhasil Di Upload');
         } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage()
-            ], 500);
+            return back()->with('error', $e->getMessage());
         }
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
     }
 }

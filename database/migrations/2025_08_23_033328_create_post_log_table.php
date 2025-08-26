@@ -16,7 +16,7 @@ return new class extends Migration
             $table->foreignId('post_id')->constrained('post')->cascadeOnDelete();
             $table->foreignId('platform_page_id')->constrained('platform_page')->cascadeOnDelete();
             $table->enum('status', ['success', 'failed', 'pending']);
-            $table->json('response');
+            $table->json('response')->nullable();
             $table->datetime('posted_at')->nullable();
             $table->timestamps();
         });

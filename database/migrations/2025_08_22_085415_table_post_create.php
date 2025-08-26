@@ -18,6 +18,7 @@ return new class extends Migration
                 ->constrained('users')
                 ->onDelete('cascade');
             $table->string('title');
+            $table->string('hastags')->nullable();
             $table->text('descriptions');
             $table->json('media_url')->nullable();
             $table->enum( 'status', ['draft', 'scheduled', 'posted', 'failed']);

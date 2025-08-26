@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm, usePage } from "@inertiajs/react";
 import DashboardLayout from "@/Layouts/DashboardLayout";
 import {
@@ -23,11 +23,6 @@ import {
     ImageIcon,
     Video,
     FileText,
-    Facebook,
-    Twitter,
-    Youtube,
-    Linkedin,
-    Instagram,
 } from "lucide-react";
 import { format } from "date-fns";
 import { id } from "date-fns/locale";
@@ -40,46 +35,60 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/Components/ui/dropdown-menu";
+import toast from "react-hot-toast";
 
 type PagePropsItem = {
     auth: {
         user: User;
         roles: string[];
     };
+    flash: {
+        success?: string;
+        error?: string;
+    };
     dataPlatform: PlatformType[];
     platform: Platform[];
 };
 
-const AppUpload = () => {
-    const { dataPlatform, platform = [] } = usePage<PagePropsItem>().props;
-    // // console.log(dataPlatform);
-    // console.log(platform);
-    // console.log(dataPlatform);
+// type untuk state FE
+type SelectedPlatforms = {
+    [platformId: string]: number[]; // platformId -> daftar pageId yang dipilih
+};
 
-    const [selectedPlatforms, setSelectedPlatforms] = useState<{
-        [key: string]: number[];
-    }>({});
+const AppUpload = () => {
+    const { dataPlatform, platform = [], flash } =
+        usePage<PagePropsItem>().props;
+
+    useEffect(() => {
+        if (flash?.success) toast.success(flash.success);
+        if (flash?.error) toast.error(flash.error);
+    }, [flash]);
+
+    const [selectedPlatforms, setSelectedPlatforms] =
+        useState<SelectedPlatforms>({});
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [scheduleDate, setScheduleDate] = useState<Date>();
     const [scheduleTime, setScheduleTime] = useState("");
 
     const { data, setData, post, reset } = useForm({
         title: "",
-        description: "",
-        hashtags: "",
+        descriptions: "",
+        hastags: "",
         file: null as File | null,
         schedule_date: "",
         schedule_time: "",
         action: "",
-        platforms: {} as { [key: string]: number[] },
+        platforms: [] as { page_id: number; access_token: string }[],
     });
 
+    // --- FILE HANDLER
     const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0] || null;
         setSelectedFile(file);
         setData("file", file);
     };
 
+    // --- PLATFORM HANDLER
     const handlePlatformSelect = (platformId: string, pageId: number) => {
         setSelectedPlatforms((prev) => {
             const prevSelected = prev[platformId] || [];
@@ -87,11 +96,21 @@ const AppUpload = () => {
                 ? prevSelected.filter((id) => id !== pageId)
                 : [...prevSelected, pageId];
             const newState = { ...prev, [platformId]: updated };
-            setData("platforms", newState);
+
+            // bentuk final: array of { page_id, access_token }
+            const selectedAccounts = dataPlatform
+                .filter((dp) => newState[dp.platform_id]?.includes(dp.id))
+                .map((dp) => ({
+                    page_id: dp.page_user_id,
+                    access_token: dp.access_token,
+                }));
+
+            setData("platforms", selectedAccounts);
             return newState;
         });
     };
 
+    // --- SUBMIT HANDLER
     const handleSubmit = (action: "draft" | "schedule") => {
         setData("action", action);
         if (scheduleDate) setData("schedule_date", scheduleDate.toISOString());
@@ -109,6 +128,7 @@ const AppUpload = () => {
         });
     };
 
+    // --- ICON HANDLER
     const getFileIcon = (file: File) => {
         if (file.type.startsWith("image/"))
             return <ImageIcon className="w-6 h-6" />;
@@ -133,65 +153,58 @@ const AppUpload = () => {
                     <div className="space-y-3">
                         <label>Pilih Platform Sosial Media</label>
                         <div className="flex flex-wrap gap-2">
-                            {platform.map((platform) => {
-                                return (
-                                    <DropdownMenu key={platform.id}>
-                                        <DropdownMenuTrigger asChild>
-                                            <Button
-                                                variant={
-                                                    selectedPlatforms[
-                                                        platform.id
-                                                    ]?.length
-                                                        ? "default"
-                                                        : "outline"
-                                                }
-                                                className="flex items-center gap-2"
-                                            >
-                                                {platform.platform_name}
-                                            </Button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent className="w-56">
-                                            <DropdownMenuLabel>
-                                                Pilih akun{" "}
-                                                {platform["platform_name"].toLowerCase()}
-                                            </DropdownMenuLabel>
-                                            <DropdownMenuSeparator />
-                                            {dataPlatform.filter(
-                                                (dp) =>
-                                                    dp.platform_id ===
-                                                    platform["id"].valueOf()
-                                            ).length > 0 ? (
-                                                dataPlatform
-                                                    .filter(
-                                                        (dp) =>
-                                                            dp.platform_id ===
-                                                            platform["id"].valueOf()
-                                                    ) // filter akun berdasarkan platform
-                                                    .map((dp) => (
-                                                        <DropdownMenuCheckboxItem
-                                                            key={dp.id}
-                                                            checked={selectedPlatforms[
-                                                                platform.id
-                                                            ]?.includes(dp.id)}
-                                                            onCheckedChange={() =>
-                                                                handlePlatformSelect(
-                                                                    platform.id.toString(),
-                                                                    dp.id
-                                                                )
-                                                            }
-                                                        >
-                                                            {dp.page_username}
-                                                        </DropdownMenuCheckboxItem>
-                                                    ))
-                                            ) : (
-                                                <DropdownMenuItem disabled>
-                                                    Tidak ada akun
-                                                </DropdownMenuItem>
-                                            )}
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
-                                );
-                            })}
+                            {platform.map((p) => (
+                                <DropdownMenu key={p.id}>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button
+                                            variant={
+                                                selectedPlatforms[p.id]?.length
+                                                    ? "default"
+                                                    : "outline"
+                                            }
+                                            className="flex items-center gap-2"
+                                        >
+                                            {p.platform_name}
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent className="w-56">
+                                        <DropdownMenuLabel>
+                                            Pilih akun{" "}
+                                            {p.platform_name.toLowerCase()}
+                                        </DropdownMenuLabel>
+                                        <DropdownMenuSeparator />
+                                        {dataPlatform.filter(
+                                            (dp) => dp.platform_id === p.id
+                                        ).length > 0 ? (
+                                            dataPlatform
+                                                .filter(
+                                                    (dp) =>
+                                                        dp.platform_id === p.id
+                                                )
+                                                .map((dp) => (
+                                                    <DropdownMenuCheckboxItem
+                                                        key={dp.id}
+                                                        checked={selectedPlatforms[
+                                                            p.id
+                                                        ]?.includes(dp.id)}
+                                                        onCheckedChange={() =>
+                                                            handlePlatformSelect(
+                                                                p.id.toString(),
+                                                                dp.id
+                                                            )
+                                                        }
+                                                    >
+                                                        {dp.page_username}
+                                                    </DropdownMenuCheckboxItem>
+                                                ))
+                                        ) : (
+                                            <DropdownMenuItem disabled>
+                                                Tidak ada akun
+                                            </DropdownMenuItem>
+                                        )}
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            ))}
                         </div>
                     </div>
 
@@ -217,9 +230,7 @@ const AppUpload = () => {
                                         variant="outline"
                                         size="sm"
                                         onClick={() =>
-                                            handleFileChange({
-                                                target: { files: [] },
-                                            } as any)
+                                            setSelectedFile(null)
                                         }
                                     >
                                         Hapus
@@ -246,13 +257,15 @@ const AppUpload = () => {
                     />
                     <Textarea
                         placeholder="Deskripsi"
-                        value={data.description}
-                        onChange={(e) => setData("description", e.target.value)}
+                        value={data.descriptions}
+                        onChange={(e) =>
+                            setData("descriptions", e.target.value)
+                        }
                     />
                     <Input
                         placeholder="#hashtags"
-                        value={data.hashtags}
-                        onChange={(e) => setData("hashtags", e.target.value)}
+                        value={data.hastags}
+                        onChange={(e) => setData("hastags", e.target.value)}
                     />
 
                     {/* Schedule Section */}
@@ -291,9 +304,7 @@ const AppUpload = () => {
                         </Button>
                         <Button
                             onClick={() => handleSubmit("schedule")}
-                            disabled={
-                                !selectedFile ||
-                                Object.keys(selectedPlatforms).length === 0
+                            disabled={Object.keys(selectedPlatforms).length === 0
                             }
                         >
                             {scheduleDate ? "Jadwalkan" : "Posting Sekarang"}

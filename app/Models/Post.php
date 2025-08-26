@@ -16,6 +16,7 @@ class Post extends Model
         'title',
         'descriptions',
         'media_url',
+        'hastags',
         'status',
         'scheduled_at',
     ] ;

@@ -33,20 +33,19 @@ export default function Page() {
             href: "/dashboard",
         },
     ];
-
-      useEffect(() => {
-    if (flash?.success) {
-      toast.success(flash.success);
-    }
-    if (flash?.error) {
-      toast.error(flash.error);
-    }
-  }, [flash]);
+    
+useEffect(() => {
+        if (flash?.success) {
+            toast.success(flash.success);
+        }
+        if (flash?.error) {
+            toast.error(flash.error);
+        }
+    }, [flash]);
 
   return (
     <DashboardLayout breadcrumbs={breadcrumbs} tittle="Dashboard">
       <h1>dashboard</h1>
-       <Toaster position="top-right" />
       <a href="/auth/facebook/redirect">
         facebook
       </a>

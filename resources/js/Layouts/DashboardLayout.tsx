@@ -18,6 +18,8 @@ import {
 import { Breadcrumb as BreadcrumbItemType } from "@/types";
 import { cn } from "@/lib/utils";
 import { Head } from "@inertiajs/react";
+import toast, { Toaster } from "react-hot-toast";
+import { useEffect } from "react";
 
 const DashboardLayout = ({
     children,
@@ -30,6 +32,8 @@ const DashboardLayout = ({
     tittle?: string;
     breadcrumbs?: BreadcrumbItemType[];
 }) => {
+
+
     return (
         <SidebarProvider
             style={
@@ -39,6 +43,8 @@ const DashboardLayout = ({
             }
         >
             <Head title={tittle} />
+            <Toaster position="top-right" />
+
             <AppSidebar />
             <SidebarInset>
                 <header className="flex h-16 shrink-0 items-center gap-2 px-4">

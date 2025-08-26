@@ -24,6 +24,11 @@ export interface PlatformType {
     page_name: string;
     page_url: string;
     is_active: boolean;
+    page_user_id: number;
+    access_token: string;
+    refresh_token: string;
+    expires_at: string;
+    page_data: string;
 }
 
 export interface Platform {
