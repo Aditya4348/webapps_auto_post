@@ -4,6 +4,9 @@ namespace App\Providers;
 
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Http\Request;
+use Laravel\Socialite\Facades\Socialite;
+use Janyksteenbeek\Socialite\InstagramBusinessProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -21,5 +24,11 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Vite::prefetch(concurrency: 3);
+
+        Socialite::extend('instagram-business', function ($app) {
+            $config = $app['config']['services']['instagram-business'];
+            // Dapatkan instans Request dari container dan teruskan sebagai argumen pertama
+            return new InstagramBusinessProvider($app->make(Request::class), $config);
+        });
     }
 }

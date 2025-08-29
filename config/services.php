@@ -38,7 +38,14 @@ return [
     'facebook' => [
         'client_id' => env('FACEBOOK_CLIENT_ID'),
         'client_secret' => env('FACEBOOK_CLIENT_SECRET'),
+        'system_user_token' => env('FACEBOOK_SYSTEM_TOKEN'),
         'redirect' => env('FACEBOOK_REDIRECT_URL'),
+    ],
+    
+    'instagram-business' => [
+        'client_id' => env('INSTAGRAM_BUSINESS_CLIENT_ID'),
+        'client_secret' => env('INSTAGRAM_BUSINESS_CLIENT_SECRET'),
+        'redirect' => env('INSTAGRAM_BUSINESS_REDIRECT_URI'),
     ],
 
 ];

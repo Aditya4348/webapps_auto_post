@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Actions;
 
 use App\Http\Controllers\Controller;
+use App\Models\Platform_Page;
 use App\Models\Post;
 use App\Models\Post_Log;
 use Illuminate\Http\Request;
@@ -14,62 +15,93 @@ class ContentController extends Controller
     {
         $request->validate([
             'title'        => 'nullable|string|max:255',
-            'descriptions'  => 'required|string',
-            'hastags'       => 'nullable|string|max:500',
+            'descriptions' => 'required|string',
+            'hastags'      => 'nullable|string|max:500',
             'file'         => 'nullable|file|max:51200', // max 50MB
-            'platforms'    => 'required|array', // array of platform_page IDs
+            'platforms'    => 'required|array', // array of page_id (tanpa token lagi)
             'scheduled_at' => 'nullable|date',
         ]);
 
-        // dd($request->all());
         try {
-            // Simpan file
             $filePath = $request->hasFile('file')
                 ? $request->file('file')->store('uploads', 'public')
                 : null;
 
-            // Simpan post
             $post = Post::create([
                 'user_id'      => auth()->id(),
                 'title'        => $request->title,
-                'descriptions'  => $request->descriptions ?? '',   // <- isi selalu
-                'hastags'     => $request->hastags ?? '',
+                'descriptions' => $request->descriptions ?? '',
+                'hastags'      => $request->hastags ?? '',
                 'media_url'    => $filePath ? json_encode([$filePath]) : null,
                 'status'       => 'posted',
                 'scheduled_at' => $request->scheduled_at,
             ]);
 
-            // dd($post);
+            $media = $post->media_url ? json_decode($post->media_url, true) : [];
 
-            // langsung kirim ke Facebook untuk tiap halaman
             foreach ($request->platforms as $page) {
-                $pageId = $page['page_id'];
-                $accessToken = $page['access_token'];
-                $media = $post->media_url ? json_decode($post->media_url, true) : [];
+
+                //mencari nama platform berdasarkan id yang dikirim
+                $page = Platform_Page::where('page_user_id', $page)->first();
 
 
-                // dd($pageId, $accessToken, $media);
+                $pageId = $page['page_user_id'];
+                $pageToken = $page['access_token'];
+                $pageName =  $page['platform'];
 
-                if (!empty($media) && count($media) > 0) {
+                // $accessToken sudah tidak dipakai lagi
 
-                    $imgUrl = asset('storage/' . basename($media[0])); 
-                    // jika ada gambar → upload ke /photos
-                    $response = Http::post("https://graph.facebook.com/v16.0/{$pageId}/photos", [ 
-                        'url'          => $imgUrl, // ambil file pertama
-                        'caption'      => $post->descriptions . ' ' . $post->hastags,  // HARUS UJI COBA DENGAN NGROK AGAR SERVER ONLINE    
-                        'access_token' => $accessToken,
-                    ]);
+                // dd($pageId);
 
-                    dd($response->json());
-                } else {
-                    // jika tidak Ada Upload Ke feed
-                    $response = Http::post("https://graph.facebook.com/v16.0/{$pageId}/feed", [
-                        'message'      => $post->descriptions . ' ' . $post->hastags,
-                        'access_token' => $accessToken,
-                    ]);
+
+                if ($pageName === 'facebook_page') {
+                    // === FACEBOOK ===
+                    if (!empty($media)) {
+                        $imgUrl = asset('storage/' . basename($media[0]));
+                        $response = Http::post("https://graph.facebook.com/v21.0/{$pageId}/photos", [
+                            'url'          => $imgUrl,
+                            'caption'      => $post->descriptions . ' ' . $post->hastags,
+                            'access_token' => $pageToken,
+                        ]);
+
+                        // dd($response);
+                    } else {
+                        $response = Http::post("https://graph.facebook.com/v21.0/{$pageId}/feed", [
+                            'message'      => $post->descriptions . ' ' . $post->hastags,
+                            'access_token' => $pageToken,
+                        ]);
+                    }
+                } elseif ($pageName === 'instagram') {
+                    // === INSTAGRAM ===
+                    if (!empty($media)) {
+                        $imgUrl = asset('storage/' . basename($media[0]));
+
+                        // 1. Create container
+                        $container = Http::post("https://graph.facebook.com/v21.0/{$pageId}/media", [
+                            'image_url'    => $imgUrl,
+                            'caption'      => $post->descriptions . ' ' . $post->hastags,
+                            'access_token' => $pageToken,
+                        ])->json();
+
+                        // dd($container);
+
+                        if (isset($container['id'])) {
+                            // 2. Publish container
+                            $response = Http::post("https://graph.facebook.com/v21.0/{$pageId}/media_publish", [
+                                'creation_id'  => $container['id'],
+                                'access_token' => $pageToken,
+                            ]);
+                        } else {
+                            dd($container); // error response
+                        }
+                    } else {
+                        // Instagram tidak support posting teks-only → bisa skip atau kasih error
+                        $response = ['error' => 'Instagram requires media (image/video).'];
+                         
+                    }
                 }
 
-                // // simpan log
+                // // Simpan log
                 // Post_Log::create([
                 //     'post_id'          => $post->id,
                 //     'platform_page_id' => $pageId,
@@ -79,7 +111,7 @@ class ContentController extends Controller
                 // ]);
             }
 
-            return back()->with('success','Konten Berhasil Di Upload');
+            return back()->with('success', 'Konten Berhasil Di Upload');
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }

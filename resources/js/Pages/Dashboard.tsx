@@ -20,9 +20,8 @@ import { Link, usePage } from "@inertiajs/react"
 import { useEffect } from "react"
 
 export default function Page() {
-  const { props } = usePage()
-  const { data, flash } = props
-    
+  const { flash } = usePage().props;
+
    const breadcrumbs:  BreadcrumbItemType[] = [
         {
             title: "Home",
@@ -33,7 +32,7 @@ export default function Page() {
             href: "/dashboard",
         },
     ];
-    
+
 useEffect(() => {
         if (flash?.success) {
             toast.success(flash.success);
@@ -46,8 +45,17 @@ useEffect(() => {
   return (
     <DashboardLayout breadcrumbs={breadcrumbs} tittle="Dashboard">
       <h1>dashboard</h1>
-      <a href="/auth/facebook/redirect">
-        facebook
+      <a
+        href="/auth/facebook/redirect"
+        className="inline-block px-4 py-2 text-white bg-blue-500 rounded-md hover:bg-blue-600"
+      >
+        Facebook
+      </a>
+      <a
+        href="/auth/instagram/redirect"
+        className="inline-block px-4 py-2 text-white bg-pink-500 rounded-md hover:bg-pink-600"
+      >
+        Instagram
       </a>
     </DashboardLayout>
   );

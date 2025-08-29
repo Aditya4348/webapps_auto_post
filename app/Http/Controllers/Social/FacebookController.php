@@ -49,7 +49,7 @@ class FacebookController extends Controller
             $platform = Platform::updateOrCreate(
                 [
                     'user_id'           => $user->id,
-                    'platform_name'          => 'facebook',
+                    'platform_name'          => 'META',
                     'platform_user_id'  => $facebookId,
                 ],
                 [
@@ -66,27 +66,60 @@ class FacebookController extends Controller
             );
 
             $response = Http::get("https://graph.facebook.com/v18.0/me/accounts", [
-                'access_token' => $facebookToken,
+                'access_token' => config('services.facebook.system_user_token'),
             ]);
 
-            $pages = $response->json(); // ini sudah array
+            $pages = $response->json();
 
             if (isset($pages['data'])) {
                 foreach ($pages['data'] as $page) {
-                    Platform_Page::updateOrCreate(
+                    $pageId = $page['id'];
+                    $pageAccessToken = $page['access_token'];
+
+                    // Simpan Facebook Page
+                    $pageRecord = Platform_Page::updateOrCreate(
                         [
-                            'user_id'          => $user->id,
-                            'platform'         => 'facebook_page',
-                            'platform_id'       => $platform->id,
-                            'page_user_id' => $page['id'],
+                            'user_id'     => $user->id,
+                            'platform'    => 'facebook_page',
+                            'platform_id' => $platform->id,
+                            'page_user_id' => $pageId,
                         ],
                         [
                             'page_username' => $page['name'],
-                            'access_token'      => $page['access_token'], // ini yang dipakai posting
-                            'platform_data'     => json_encode($page),
-                            'is_active'         => true,
+                            'access_token'  => $pageAccessToken,
+                            'platform_data' => json_encode($page),
+                            'is_active'     => true,
                         ]
                     );
+
+                    // --- Cek apakah page ini punya Instagram Business ---
+                    $igResponse = Http::get("https://graph.facebook.com/v18.0/{$pageId}", [
+                        'fields'       => 'instagram_business_account',
+                        'access_token' => $pageAccessToken,
+                    ])->json();
+
+                    if (isset($igResponse['instagram_business_account']['id'])) {
+                        $instagramBusinessId = $igResponse['instagram_business_account']['id'];
+
+                        // Simpan juga Instagram Business Account ke tabel platform_page
+                        Platform_Page::updateOrCreate(
+                            [
+                                'user_id'     => $user->id,
+                                'platform'    => 'instagram',
+                                'platform_id' => $platform->id,
+                                'page_user_id' => $instagramBusinessId,
+                            ],
+                            [
+                                'page_username' => $page['name'] . ' (Instagram)',
+                                'access_token'  => $pageAccessToken, // masih pakai Page Token untuk post ke IG
+                                'platform_data' => json_encode([
+                                    'page_id'               => $pageId,
+                                    'instagram_business_id' => $instagramBusinessId,
+                                ]),
+                                'is_active'     => true,
+                            ]
+                        );
+                    }
                 }
             }
             // Login user ke Laravel

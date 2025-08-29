@@ -61,4 +61,8 @@ export type PageProps<
         user: User;
         roles: String[];
     };
+    flash: {
+        success?: string;
+        error?: string;
+    };
 };
