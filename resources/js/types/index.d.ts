@@ -57,12 +57,13 @@ export interface sharedData {
 export type PageProps<
     T extends Record<string, unknown> = Record<string, unknown>,
 > = T & {
-    auth: {
+    auth?: {
         user: User;
         roles: String[];
     };
-    flash: {
+    flash?: {
         success?: string;
         error?: string;
     };
+
 };

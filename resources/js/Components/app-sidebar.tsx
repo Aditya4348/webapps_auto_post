@@ -1,5 +1,5 @@
 import * as React from "react";
-import { GalleryVerticalEnd } from "lucide-react";
+import { ArrowRight, GalleryVerticalEnd, Hamburger, HamburgerIcon } from "lucide-react";
 
 import {
     Sidebar,
@@ -15,6 +15,14 @@ import {
 } from "@/Components/ui/sidebar";
 import { Link, usePage } from "@inertiajs/react";
 import { sharedData } from "@/types";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/Components/ui/dropdown-menu";
 
 // This is sample data.
 const data = {
@@ -30,6 +38,10 @@ const data = {
                 {
                     title: "Upload Konten",
                     url: "/upload",
+                },
+                {
+                    title: "Manage Insight",
+                    url: "/insight",
                 },
             ],
         },
@@ -100,17 +112,50 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild>
-                            <a href="#">
-                                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                                    <GalleryVerticalEnd className="size-4" />
+                            {/* Avatar */}
+                            <div className="flex justify-between gap-2">
+                                <div className="flex items-center gap-2">
+                                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                                        <GalleryVerticalEnd className="h-5 w-5" />
+                                    </div>
+
+                                    {/* User Info */}
+                                    <div className="flex flex-col gap-0.5 leading-tight">
+                                        <span className="font-semibold text-sm text-gray-900">
+                                            {auth.user.name}
+                                        </span>
+                                        <span className="text-xs text-gray-500">
+                                            {auth.user.email}
+                                        </span>
+                                    </div>
                                 </div>
-                                <div className="flex flex-col gap-0.5 leading-none">
-                                    <span className="font-semibold">
-                                        {auth.user.name}
-                                    </span>
-                                    <span className="">{auth.user.email}</span>
-                                </div>
-                            </a>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger className=" flex items-center gap-3 px-2 py-1 rounded-lg hover:bg-gray-100 transition-colors duration-150">
+                                        <Hamburger className="h-4 w-4" />
+                                    </DropdownMenuTrigger>
+
+                                    <DropdownMenuContent className="w-56 rounded-lg border border-gray-200 bg-white shadow-lg p-2">
+                                        <DropdownMenuLabel className="px-2 py-1 text-sm font-medium text-gray-700">
+                                            My Account
+                                        </DropdownMenuLabel>
+
+                                        <DropdownMenuSeparator />
+
+                                        <DropdownMenuItem className="px-2 py-2 rounded-md hover:bg-gray-100 cursor-pointer">
+                                            Profile
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem className="px-2 py-2 rounded-md hover:bg-gray-100 cursor-pointer">
+                                            Billing
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem className="px-2 py-2 rounded-md hover:bg-gray-100 cursor-pointer">
+                                            Team
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem className="px-2 py-2 rounded-md hover:bg-gray-100 cursor-pointer">
+                                            Subscription
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            </div>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>
@@ -139,7 +184,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                                                         <Link
                                                             method="post"
                                                             href={item.url}
-                                                            className="text-sm text-center w-full text-neutral-300 font-medium hover:text-white hover:underline bg-red-600 px-2 py-1 rounded-md hover:bg-red-600/95 transition-colors duration-150 ease-in-out"
+                                                            className=" relative inline-block w-full text-center text-sm font-medium text-white bg-gradient-to-r from-red-500 to-red-600 px-4 py-2 rounded-lg shadow-md transition-all duration-300 ease-in-out hover:from-red-600 hover:to-red-700 hover:scale-105 hover:shadow-xl after:absolute after:inset-0 after:rounded-lg after:border-2 after:border-transparent hover:after:border-white/30
+    "
                                                         >
                                                             {item.title}
                                                         </Link>

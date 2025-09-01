@@ -29,6 +29,7 @@ Route::get('/dashboard', function () {
 Route::middleware('auth')->group(function () {
 
     Route::get('/upload', [viewController::class, 'uploadKonten'])->name('uploadKonten.create');
+    Route::get('/insight', [viewController::class, 'insightView'])->name('insightView.index');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
@@ -37,9 +38,6 @@ Route::middleware('auth')->group(function () {
     // Route Callback Facebook
     Route::get('auth/facebook/redirect', [FacebookController::class, 'redirect']);
     Route::get('auth/facebook/callback', [FacebookController::class, 'callback']);
-    // Route Callback Instagram
-    Route::get('auth/instagram/redirect', [InstagramController::class, 'redirect']);
-    Route::get('auth/instagram/callback', [InstagramController::class, 'callback']);
 
     Route::post('/upload', [ContentController::class, 'store'])->name('uploadKonten.store');
 });

@@ -267,6 +267,8 @@ const AppUpload = () => {
                         value={data.hastags}
                         onChange={(e) => setData("hastags", e.target.value)}
                     />
+                    
+                    
 
                     {/* Schedule Section */}
                     <div className="flex gap-3">

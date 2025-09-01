@@ -86,7 +86,7 @@ class ContentController extends Controller
                         // dd($container);
 
                         if (isset($container['id'])) {
-                            // 2. Publish container
+                            // 2. Publish container note: instagram harus menyertakan field post_type add STORIES / POST keduanya tergantung kebutuhan mau storie atau post biasa
                             $response = Http::post("https://graph.facebook.com/v21.0/{$pageId}/media_publish", [
                                 'creation_id'  => $container['id'],
                                 'access_token' => $pageToken,
