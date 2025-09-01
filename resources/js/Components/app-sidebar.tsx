@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ArrowRight, GalleryVerticalEnd, Hamburger, HamburgerIcon } from "lucide-react";
+import { ArrowRight, GalleryVerticalEnd, Hamburger, HamburgerIcon, Menu } from "lucide-react";
 
 import {
     Sidebar,
@@ -36,62 +36,21 @@ const data = {
                     url: "/dashboard",
                 },
                 {
-                    title: "Upload Konten",
+                    title: "Post Content",
                     url: "/upload",
-                },
-                {
-                    title: "Manage Insight",
-                    url: "/insight",
                 },
             ],
         },
         {
-            title: "Building Your Application",
+            title: "Manage Your Social Account",
             url: "#",
             items: [
                 {
-                    title: "Routing",
+                    title: "Manage Facebook",
                     url: "#",
                 },
                 {
-                    title: "Data Fetching",
-                    url: "#",
-                    isActive: true,
-                },
-                {
-                    title: "Rendering",
-                    url: "#",
-                },
-                {
-                    title: "Caching",
-                    url: "#",
-                },
-                {
-                    title: "Styling",
-                    url: "#",
-                },
-                {
-                    title: "Optimizing",
-                    url: "#",
-                },
-                {
-                    title: "Configuring",
-                    url: "#",
-                },
-                {
-                    title: "Testing",
-                    url: "#",
-                },
-                {
-                    title: "Authentication",
-                    url: "#",
-                },
-                {
-                    title: "Deploying",
-                    url: "#",
-                },
-                {
-                    title: "Upgrading",
+                    title: "Manage Instagram",
                     url: "#",
                 },
                 {
@@ -130,28 +89,19 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                                     </div>
                                 </div>
                                 <DropdownMenu>
-                                    <DropdownMenuTrigger className=" flex items-center gap-3 px-2 py-1 rounded-lg hover:bg-gray-100 transition-colors duration-150">
-                                        <Hamburger className="h-4 w-4" />
+                                    <DropdownMenuTrigger className=" flex items-center gap-3 px-2 py-1 rounded-lg transition-colors duration-150">
+                                        <Menu className="h-4 w-4" />
                                     </DropdownMenuTrigger>
 
-                                    <DropdownMenuContent className="w-56 rounded-lg border border-gray-200 bg-white shadow-lg p-2">
-                                        <DropdownMenuLabel className="px-2 py-1 text-sm font-medium text-gray-700">
-                                            My Account
+                                    <DropdownMenuContent className="w-56 rounded-lg border shadow-lg p-2">
+                                        <DropdownMenuLabel className="px-2 py-1 text-sm font-medium rounded-md cursor-pointer">
+                                            <Link href="/profile">Profile</Link>
                                         </DropdownMenuLabel>
 
                                         <DropdownMenuSeparator />
 
-                                        <DropdownMenuItem className="px-2 py-2 rounded-md hover:bg-gray-100 cursor-pointer">
-                                            Profile
-                                        </DropdownMenuItem>
-                                        <DropdownMenuItem className="px-2 py-2 rounded-md hover:bg-gray-100 cursor-pointer">
-                                            Billing
-                                        </DropdownMenuItem>
-                                        <DropdownMenuItem className="px-2 py-2 rounded-md hover:bg-gray-100 cursor-pointer">
-                                            Team
-                                        </DropdownMenuItem>
-                                        <DropdownMenuItem className="px-2 py-2 rounded-md hover:bg-gray-100 cursor-pointer">
-                                            Subscription
+                                        <DropdownMenuItem className="px-2 py-2 rounded-md cursor-pointer">
+                                            <Link href="/logout">Logout</Link>
                                         </DropdownMenuItem>
                                     </DropdownMenuContent>
                                 </DropdownMenu>

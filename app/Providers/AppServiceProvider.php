@@ -5,8 +5,11 @@ namespace App\Providers;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Laravel\Socialite\Facades\Socialite;
 use Janyksteenbeek\Socialite\InstagramBusinessProvider;
+use SocialiteProviders\Manager\SocialiteWasCalled;
+use SocialiteProviders\TikTok\TikTokExtendSocialite;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -30,5 +33,10 @@ class AppServiceProvider extends ServiceProvider
             // Dapatkan instans Request dari container dan teruskan sebagai argumen pertama
             return new InstagramBusinessProvider($app->make(Request::class), $config);
         });
+
+        Event::listen(
+            \SocialiteProviders\Manager\SocialiteWasCalled::class,
+            [TikTokExtendSocialite::class, 'handle']
+        );
     }
 }

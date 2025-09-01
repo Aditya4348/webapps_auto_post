@@ -41,11 +41,25 @@ return [
         'system_user_token' => env('FACEBOOK_SYSTEM_TOKEN'),
         'redirect' => env('FACEBOOK_REDIRECT_URL'),
     ],
-    
+
     'instagram-business' => [
         'client_id' => env('INSTAGRAM_BUSINESS_CLIENT_ID'),
         'client_secret' => env('INSTAGRAM_BUSINESS_CLIENT_SECRET'),
         'redirect' => env('INSTAGRAM_BUSINESS_REDIRECT_URI'),
+    ],
+
+
+    'linkedin-openid' => [
+        'client_id'     => env('LINKEDIN_CLIENT_ID'),
+        'client_secret' => env('LINKEDIN_CLIENT_SECRET'),
+        'redirect'      => env('LINKEDIN_REDIRECT_URI'),
+    ],
+
+    'tiktok' => [
+        'client_key'    => env('TIKTOK_CLIENT_KEY'),
+        'client_secret' => env('TIKTOK_CLIENT_SECRET'),
+        'redirect'  => env('TIKTOK_REDIRECT_URL'),
+        'scopes'        => env('TIKTOK_SCOPES'),
     ],
 
 ];
